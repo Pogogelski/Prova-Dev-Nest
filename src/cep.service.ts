@@ -25,6 +25,7 @@ export class CepService {
     // Aceita "01001-000" ou "01001000": fica só com os números.
     const cep = cepRecebido.replace(/\D/g, '');
     if (cep.length !== 8) {
+      this.logger.warn(`CEP inválido recebido: "${cepRecebido}"`);
       throw new BadRequestException('CEP inválido. Envie 8 números.');
     }
 
