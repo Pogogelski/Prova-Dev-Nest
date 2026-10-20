@@ -1,47 +1,87 @@
-# Teste Técnico - Desenvolvedor
+# API de CEP
 
-## O problema
+API em NestJS que consulta CEP em três APIs externas (ViaCEP, BrasilAPI e
+AwesomeAPI) e continua funcionando quando alguma delas falha.
 
-Você precisa criar uma API que consulta CEP. Simples, certo?
+```bash
+npm install
+npm run start:dev   # http://localhost:3000/cep/01001000
+npm test
+```
 
-Só que: você não controla as APIs externas. Elas caem, demoram, retornam erro. Seu serviço precisa continuar funcionando.
+## Arquivos
 
-## APIs disponíveis
+```
+src/
+├── main.ts               sobe o servidor
+├── cep.controller.ts     recebe o GET /cep/:cep
+├── cep.service.ts        valida o CEP, alterna as APIs e trata os erros
+├── apis.ts               a lista das APIs externas
+└── cep.service.spec.ts   testes
+```
 
-- ViaCEP: `https://viacep.com.br/ws/{cep}/json/`
-- BrasilAPI: `https://brasilapi.com.br/api/cep/v1/{cep}`
+## Resposta
 
-## Requisitos
+`GET /cep/01001-000` (com ou sem o traço):
 
-### Endpoint
-`GET /cep/{cep}`
+```json
+{
+  "cep": "01001000",
+  "logradouro": "Praça da Sé",
+  "complemento": "lado ímpar",
+  "bairro": "Sé",
+  "cidade": "São Paulo",
+  "estado": "SP",
+  "api": "viacep",
+  "latenciaMs": 120
+}
+```
 
-### Comportamento esperado
-- Alterna entre as duas APIs (pode ser aleatório ou round-robin)
-- Se uma falhar, tenta a outra automaticamente
-- Retorna um contrato único, independente de qual API respondeu
+O formato é sempre o mesmo, não importa qual API respondeu. O campo `api` diz
+de onde veio o endereço, e `latenciaMs` quanto essa API demorou para responder.
 
-### O que queremos ver
+## Como funciona
 
-1. **Abstração** — Como você isola os providers externos? Se amanhã adicionarmos uma terceira API, o que muda no código?
+1. **Alterna as APIs (round-robin):** a 1ª consulta começa pelo ViaCEP, a 2ª
+   pela BrasilAPI, a 3ª pela AwesomeAPI, e assim por diante.
+2. **Se uma falhar, tenta a próxima** na mesma requisição.
+3. **Cada API tem no máximo 3 segundos** para responder. Se demorar mais,
+   desistimos dela e tentamos a próxima.
 
-2. **Resiliência** — O que acontece quando uma API demora 30 segundos? E quando as duas estão fora?
+## As perguntas do teste
 
-3. **Observabilidade** — Se der erro em produção, como a gente descobre o que aconteceu?
+**Abstração: se adicionarmos uma nova API, o que muda?**
+Só o arquivo `apis.ts`: entra mais um item na lista, com o nome, a URL e como
+converter a resposta para o nosso formato. O service e o controller não mudam.
 
-4. **Tratamento de erros** — Erros diferentes devem ter tratamentos diferentes. Timeout não é a mesma coisa que 404.
+**Resiliência: e se uma API demorar 30 segundos? E se todas caírem?**
+Ninguém espera 30 segundos: depois de 3 segundos a API é abandonada e a próxima é
+chamada. Se todas falharem, a API responde `503` com o motivo de cada falha.
 
-## Stack
+**Observabilidade: como descobrir o que aconteceu em produção?**
+Cada tentativa gera uma linha de log com a API, o CEP, o tempo e o motivo da
+falha:
 
-NestJS + TypeScript. Fora isso, use o que fizer sentido.
+```
+WARN [CepService] viacep falhou para o CEP 01001000 em 3001ms: viacep demorou mais de 3000ms
+LOG  [CepService] brasilapi respondeu o CEP 01001000 em 120ms
+```
 
-## O que não estamos avaliando
+**Tratamento de erros: timeout não é a mesma coisa que 404.**
+Cada problema vira um erro diferente:
 
-- Frontend
-- Banco de dados
-- Deploy
-- Cobertura de testes de 100%
+| Situação                                  | Status |
+| ----------------------------------------- | ------ |
+| CEP com formato inválido (ex.: `123`)     | `400`  |
+| Todas as APIs dizem que o CEP não existe  | `404`  |
+| As APIs estão fora do ar ou com erro      | `503`  |
+| Todas as APIs demoraram demais            | `504`  |
 
-## Como entregar
+Só respondemos `404` quando **todas** as APIs confirmam que o CEP não existe. Se
+uma delas estava fora do ar, pode ser que ela conhecesse o CEP, então o erro é
+`503`.
 
-Fork este repositório, implemente. Retorne ao e-mail em que você recebeu o teste e encaminhe seu resultado por lá com o assunto **Teste Dev - Monest**.
+## Testes
+
+`npm test` roda 8 testes. Nenhum acessa a internet: o `fetch` é trocado por um
+falso que devolve a resposta que cada teste precisa.
