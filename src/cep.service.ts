@@ -101,9 +101,10 @@ export class CepService {
   }
 
   // Round-robin: cada consulta começa por uma API diferente.
-  // 1ª consulta: viacep, brasilapi, awesomeapi
-  // 2ª consulta: brasilapi, awesomeapi, viacep
-  // 3ª consulta: awesomeapi, viacep, brasilapi
+  // 1ª consulta: viacep, brasilapi, awesomeapi, apicep, opencep
+  // 2ª consulta: brasilapi, awesomeapi, apicep, opencep, viacep
+  // 3ª consulta: awesomeapi, apicep, opencep, viacep, brasilapi
+  // ...e assim por diante, voltando ao viacep na 6ª.
   private ordemDasApis(): ApiDeCep[] {
     const inicio = this.proximaPosicao;
     this.proximaPosicao = (this.proximaPosicao + 1) % APIS_DE_CEP.length;

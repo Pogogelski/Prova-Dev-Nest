@@ -1,7 +1,7 @@
 # API de CEP
 
-API em NestJS que consulta CEP em três APIs externas (ViaCEP, BrasilAPI e
-AwesomeAPI) e continua funcionando quando alguma delas falha.
+API em NestJS que consulta CEP em cinco APIs externas (ViaCEP, BrasilAPI,
+AwesomeAPI, ApiCEP e OpenCEP) e continua funcionando quando alguma delas falha.
 
 ```bash
 npm install
@@ -43,7 +43,8 @@ de onde veio o endereço, e `latenciaMs` quanto essa API demorou para responder.
 ## Como funciona
 
 1. **Alterna as APIs (round-robin):** a 1ª consulta começa pelo ViaCEP, a 2ª
-   pela BrasilAPI, a 3ª pela AwesomeAPI, e assim por diante.
+   pela BrasilAPI, a 3ª pela AwesomeAPI, a 4ª pela ApiCEP, a 5ª pelo OpenCEP,
+   e na 6ª volta ao ViaCEP.
 2. **Se uma falhar, tenta a próxima** na mesma requisição.
 3. **Cada API tem no máximo 3 segundos** para responder. Se demorar mais,
    desistimos dela e tentamos a próxima.
@@ -83,5 +84,5 @@ uma delas estava fora do ar, pode ser que ela conhecesse o CEP, então o erro é
 
 ## Testes
 
-`npm test` roda 8 testes. Nenhum acessa a internet: o `fetch` é trocado por um
+`npm test` roda 11 testes. Nenhum acessa a internet: o `fetch` é trocado por um
 falso que devolve a resposta que cada teste precisa.
