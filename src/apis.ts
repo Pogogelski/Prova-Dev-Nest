@@ -60,4 +60,38 @@ export const APIS_DE_CEP: ApiDeCep[] = [
       estado: dados.state,
     }),
   },
+  {
+    nome: 'apicep',
+    // A ApiCEP exige o CEP com hífen: 01001-000.
+    url: (cep) =>
+      `https://cdn.apicep.com/file/apicep/${cep.slice(0, 5)}-${cep.slice(5)}.json`,
+    converter: (dados) => {
+      // A ApiCEP pode responder 200 com { "ok": false, "status": 404 }.
+      if (dados.status === 404) return null;
+      return {
+        cep: dados.code.replace('-', ''),
+        logradouro: dados.address, // vem junto com o complemento: "Praça da Sé - lado ímpar"
+        complemento: '',
+        bairro: dados.district,
+        cidade: dados.city,
+        estado: dados.state,
+      };
+    },
+  },
+  {
+    nome: 'opencep',
+    url: (cep) => `https://opencep.com/v1/${cep}`,
+    converter: (dados) => {
+      if (dados.error || dados.erro) return null;
+      // Mesmo formato do ViaCEP.
+      return {
+        cep: dados.cep.replace('-', ''),
+        logradouro: dados.logradouro,
+        complemento: dados.complemento,
+        bairro: dados.bairro,
+        cidade: dados.localidade,
+        estado: dados.uf,
+      };
+    },
+  },
 ];
